@@ -1,0 +1,28 @@
+name: test-ss
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/test.yml']
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      SS_PASSWORD: ${{ secrets.SS_PASSWORD }}
+      HOST: ss-0jj35m7.apps.unbroker.cloud
+    steps:
+      - name: Install client
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq shadowsocks-libev
+          curl -sL -o v2ray-plugin.tar.gz https://github.com/shadowsocks/v2ray-plugin/releases/download/v1.3.2/v2ray-plugin-linux-amd64-v1.3.2.tar.gz
+          tar xzf v2ray-plugin.tar.gz && mv v2ray-plugin_linux_amd64 v2ray-plugin && chmod +x v2ray-plugin
+          curl -sS -m 15 https://$HOST/ ; echo "root-exit:$?"
+      - name: Test mux=0
+        run: |
+          ss-local -s $HOST -p 443 -l 1080 -k "$SS_PASSWORD" -m chacha20-ietf-poly1305 --plugin ./v2ray-plugin --plugin-opts "tls;host=$HOST;path=/ss-9k4m7q;mux=0" -v >ss0.log 2>&1 &
+          sleep 3
+          curl -sS -m 20 -x socks5h://127.0.0.1:1080 https://example.com/ -o out0.html; echo "curl0:$?"; head -c 300 out0.html; echo; cat ss0.log
+      - name: Test default mux
+        run: |
+          ss-local -s $HOST -p 443 -l 1081 -k "$SS_PASSWORD" -m chacha20-ietf-poly1305 --plugin ./v2ray-plugin --plugin-opts "tls;host=$HOST;path=/ss-9k4m7q" -v >ss1.log 2>&1 &
+          sleep 3
+          curl -sS -m 20 -x socks5h://127.0.0.1:1081 https://example.com/ -o out1.html; echo "curl1:$?"; head -c 300 out1.html; echo; cat ss1.log
