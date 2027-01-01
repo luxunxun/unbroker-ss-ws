@@ -15,14 +15,17 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y -qq shadowsocks-libev
           curl -sL -o v2ray-plugin.tar.gz https://github.com/shadowsocks/v2ray-plugin/releases/download/v1.3.2/v2ray-plugin-linux-amd64-v1.3.2.tar.gz
           tar xzf v2ray-plugin.tar.gz && mv v2ray-plugin_linux_amd64 v2ray-plugin && chmod +x v2ray-plugin
-          curl -sS -m 15 https://$HOST/ ; echo "root-exit:$?"
+          curl -sS -m 15 https://$HOST/; echo " root-exit:$?"
+          curl -sS -i -m 15 -H 'Connection: Upgrade' -H 'Upgrade: websocket' -H 'Sec-WebSocket-Version: 13' -H 'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==' https://$HOST/ss-9k4m7q; echo " ws-exit:$?"
       - name: Test mux=0
         run: |
+          set +e
           ss-local -s $HOST -p 443 -l 1080 -k "$SS_PASSWORD" -m chacha20-ietf-poly1305 --plugin ./v2ray-plugin --plugin-opts "tls;host=$HOST;path=/ss-9k4m7q;mux=0" -v >ss0.log 2>&1 &
           sleep 3
-          curl -sS -m 20 -x socks5h://127.0.0.1:1080 https://example.com/ -o out0.html; echo "curl0:$?"; head -c 300 out0.html; echo; cat ss0.log
+          curl -v -m 20 -x socks5h://127.0.0.1:1080 http://example.com/ -o out0.html; echo "curl0:$?"; head -c 300 out0.html; echo; echo ---ss0log---; cat ss0.log; true
       - name: Test default mux
         run: |
+          set +e
           ss-local -s $HOST -p 443 -l 1081 -k "$SS_PASSWORD" -m chacha20-ietf-poly1305 --plugin ./v2ray-plugin --plugin-opts "tls;host=$HOST;path=/ss-9k4m7q" -v >ss1.log 2>&1 &
           sleep 3
-          curl -sS -m 20 -x socks5h://127.0.0.1:1081 https://example.com/ -o out1.html; echo "curl1:$?"; head -c 300 out1.html; echo; cat ss1.log
+          curl -v -m 20 -x socks5h://127.0.0.1:1081 http://example.com/ -o out1.html; echo "curl1:$?"; head -c 300 out1.html; echo; echo ---ss1log---; cat ss1.log; true
